@@ -24,12 +24,21 @@ export async function GET(request: NextRequest) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
+      // PKCE verifier is missing when the link is opened in a different browser/device
+      // than where sign-up was initiated. Redirect to verify-email so the user can
+      // request a fresh link rather than seeing a raw technical error on the login page.
+      const isPkceError =
+        error.message.toLowerCase().includes("pkce") ||
+        error.message.toLowerCase().includes("code verifier") ||
+        error.message.toLowerCase().includes("flow state");
+
+      if (isPkceError) {
+        return NextResponse.redirect(new URL("/verify-email?error=pkce", request.url));
+      }
+
       return NextResponse.redirect(
         new URL(`/login?error=${encodeURIComponent(error.message)}`, request.url),
       );
-    }
-    if (nextPath) {
-      return NextResponse.redirect(new URL(nextPath, request.url));
     }
   } else if (tokenHash && type) {
     // Handle custom token_hash email templates (?token_hash=...&type=...)
@@ -65,6 +74,10 @@ export async function GET(request: NextRequest) {
 
   if (!profile) {
     return NextResponse.redirect(new URL("/onboarding", request.url));
+  }
+
+  if (nextPath) {
+    return NextResponse.redirect(new URL(nextPath, request.url));
   }
 
   return NextResponse.redirect(

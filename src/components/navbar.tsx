@@ -31,7 +31,7 @@ export async function Navbar({ ctx }: NavbarProps) {
                 <NavLink
                   href={dashboardHref}
                   exact
-                  className={ctx.profile ? "hidden sm:inline-flex" : "inline-flex"}
+                  className="hidden sm:inline-flex"
                 >
                   {ctx.profile
                     ? role === "teacher"
@@ -69,7 +69,7 @@ export async function Navbar({ ctx }: NavbarProps) {
                   {pickText(lang, "সম্পর্কে", "About")}
                 </NavLink>
                 <LanguageToggle />
-                <SignOutButton className={ctx.profile ? "hidden sm:inline-flex" : ""} />
+                <SignOutButton className="hidden sm:inline-flex" />
                 <MobileNavMenu signedIn={true} role={role} />
               </>
             ) : (

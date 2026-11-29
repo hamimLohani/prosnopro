@@ -9,9 +9,12 @@ import { createClient } from "@/lib/supabase/client";
 
 interface VerifyEmailCardProps {
   initialEmail: string;
+  /** Set to "pkce" (or any truthy string) when the verification link failed due to
+   *  a PKCE session mismatch (link opened in a different browser). */
+  linkError?: string | null;
 }
 
-export function VerifyEmailCard({ initialEmail }: VerifyEmailCardProps) {
+export function VerifyEmailCard({ initialEmail, linkError }: VerifyEmailCardProps) {
   const { lang } = useLang();
   const t = (bn: string, en: string) => pickText(lang, bn, en);
   const [email, setEmail] = useState(initialEmail);
@@ -76,6 +79,20 @@ export function VerifyEmailCard({ initialEmail }: VerifyEmailCardProps) {
           ? `A verification link has been sent to ${email ? email : "your email address"}. Click the link in the email to activate your ProsnoPro account.`
           : `${email ? `${email} ঠিকানায়` : "আপনার ঠিকানায়"} একটি verification link পাঠানো হয়েছে। ProsnoPro Account চালু করতে Email-এর লিংকে ক্লিক করুন।`}
       </p>
+
+      {linkError === "pkce" && (
+        <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-900">
+          <p className="font-semibold">
+            {t("লিংকটি এই ব্রাউজারে কাজ করেনি।", "Verification link didn't work in this browser.")}
+          </p>
+          <p className="mt-0.5">
+            {t(
+              "Sign up যে ব্রাউজারে করেছিলেন সেখানে লিংকটি খুলুন, অথবা নিচে নতুন Verification Email পাঠান।",
+              "Open the link in the same browser where you signed up, or request a new verification email below.",
+            )}
+          </p>
+        </div>
+      )}
 
       {status && (
         <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">

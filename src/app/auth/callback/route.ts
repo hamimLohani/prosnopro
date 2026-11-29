@@ -22,6 +22,15 @@ export async function GET(request: Request) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
+      const isPkceError =
+        error.message.toLowerCase().includes("pkce") ||
+        error.message.toLowerCase().includes("code verifier") ||
+        error.message.toLowerCase().includes("flow state");
+
+      if (isPkceError) {
+        return NextResponse.redirect(new URL("/verify-email?error=pkce", requestUrl.origin));
+      }
+
       return NextResponse.redirect(
         new URL(`/login?error=${encodeURIComponent(error.message)}`, requestUrl.origin),
       );
