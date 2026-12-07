@@ -8,6 +8,7 @@ import { StatusToast } from "@/components/status-toast";
 import { PasswordInput } from "@/components/ui/password-input";
 import { pickText } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
+import { requestPasswordResetOtp } from "@/lib/supabase/reset-otp-client";
 
 interface SettingsPasswordResetCardProps {
   email: string | null;
@@ -50,20 +51,12 @@ export function SettingsPasswordResetCard({ email }: SettingsPasswordResetCardPr
       return;
     }
 
-    const supabase = createClient();
-    if (!supabase) {
-      setError(t("Supabase কনফিগার করা হয়নি।", "Supabase is not configured yet."));
-      return;
-    }
-
     setBusy("send");
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-      redirectTo: `${window.location.origin}/auth/confirm?next=/update-password`,
-    });
+    const res = await requestPasswordResetOtp(cleanEmail);
     setBusy(null);
 
-    if (resetError) {
-      setError(resetError.message);
+    if (!res.ok) {
+      setError(res.message);
       return;
     }
 

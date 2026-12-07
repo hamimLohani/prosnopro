@@ -180,19 +180,45 @@ export function AuthCard({
 
     setLoadingForm(true);
     const origin = window.location.origin;
+    const cleanEmail = email.trim();
+    const userMetadata = {
+      pending_role: role,
+      pending_name: cleanName,
+      pending_teacher_code: role === "teacher" ? normalizedCode : null,
+      pending_roll: role === "student" ? roll.trim() || null : null,
+      pending_institution: role === "student" ? institution.trim() || null : null,
+    };
+
+    try {
+      const apiRes = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanEmail, password, userMetadata }),
+      });
+      const apiJson = (await apiRes.json()) as {
+        ok?: boolean;
+        usedCustomMailer?: boolean;
+        message?: string;
+      };
+      if (!apiRes.ok || apiJson.ok === false) {
+        setError(apiJson.message ?? "Could not create account.");
+        setLoadingForm(false);
+        return;
+      }
+      if (apiJson.usedCustomMailer) {
+        router.push(`/verify-email?email=${encodeURIComponent(cleanEmail)}`);
+        return;
+      }
+    } catch {
+      // Fall back to standard Supabase client signUp below.
+    }
 
     const { data, error: signUpError } = await supabase.auth.signUp({
-      email: email.trim(),
+      email: cleanEmail,
       password,
       options: {
         emailRedirectTo: `${origin}/auth/confirm`,
-        data: {
-          pending_role: role,
-          pending_name: cleanName,
-          pending_teacher_code: role === "teacher" ? normalizedCode : null,
-          pending_roll: role === "student" ? roll.trim() || null : null,
-          pending_institution: role === "student" ? institution.trim() || null : null,
-        },
+        data: userMetadata,
       },
     });
 

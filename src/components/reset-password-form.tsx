@@ -8,6 +8,7 @@ import { useLang } from "@/components/language-provider";
 import { PasswordInput } from "@/components/ui/password-input";
 import { pickText } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
+import { requestPasswordResetOtp } from "@/lib/supabase/reset-otp-client";
 import type { UserRole } from "@/lib/types";
 
 interface ResetPasswordFormProps {
@@ -40,18 +41,9 @@ export function ResetPasswordForm({ mode, initialError = null }: ResetPasswordFo
   }, [cooldown]);
 
   async function sendResetEmail(cleanEmail: string) {
-    const supabase = createClient();
-    if (!supabase) {
-      setError("Supabase is not configured yet.");
-      return false;
-    }
-
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-      redirectTo: `${window.location.origin}/auth/confirm?next=/update-password`,
-    });
-
-    if (resetError) {
-      setError(resetError.message);
+    const res = await requestPasswordResetOtp(cleanEmail);
+    if (!res.ok) {
+      setError(res.message);
       return false;
     }
 

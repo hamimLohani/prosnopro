@@ -71,11 +71,23 @@ export function VerifyEmailCard({ initialEmail, linkError, reason }: VerifyEmail
     }
 
     setVerifying(true);
-    const { data, error: verifyError } = await supabase.auth.verifyOtp({
+    let { data, error: verifyError } = await supabase.auth.verifyOtp({
       email: cleanEmail,
       token: cleanOtp,
       type: "signup",
     });
+
+    if (verifyError || !data.user) {
+      const magicResult = await supabase.auth.verifyOtp({
+        email: cleanEmail,
+        token: cleanOtp,
+        type: "magiclink",
+      });
+      if (!magicResult.error && magicResult.data.user) {
+        data = magicResult.data;
+        verifyError = null;
+      }
+    }
 
     if (verifyError || !data.user) {
       setError(
@@ -160,9 +172,42 @@ export function VerifyEmailCard({ initialEmail, linkError, reason }: VerifyEmail
     }
 
     setSending(true);
+    const cleanEmail = email.trim();
+
+    try {
+      const apiRes = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanEmail }),
+      });
+      const apiJson = (await apiRes.json()) as {
+        ok?: boolean;
+        usedCustomMailer?: boolean;
+        message?: string;
+      };
+      if (!apiRes.ok || apiJson.ok === false) {
+        setSending(false);
+        setError(apiJson.message ?? "Could not resend verification code.");
+        return;
+      }
+      if (apiJson.usedCustomMailer) {
+        setSending(false);
+        setCooldown(60);
+        setStatus(
+          t(
+            "নতুন Verification code পাঠানো হয়েছে! আপনার Inbox এবং Spam folder চেক করুন।",
+            "New verification code sent! Please check your Inbox and Spam folder.",
+          ),
+        );
+        return;
+      }
+    } catch {
+      // Fall back to standard Supabase resend below.
+    }
+
     const { error: resendError } = await supabase.auth.resend({
       type: "signup",
-      email: email.trim(),
+      email: cleanEmail,
       options: {
         emailRedirectTo: `${window.location.origin}/auth/confirm`,
       },
