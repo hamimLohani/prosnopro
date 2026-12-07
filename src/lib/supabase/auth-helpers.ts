@@ -12,15 +12,6 @@ export async function resolveEmailVerified(
   if (!claims) return false;
   if (claims.email_verified === true) return true;
 
-  const userMeta = claims.user_metadata;
-  if (
-    userMeta &&
-    typeof userMeta === "object" &&
-    (userMeta as Record<string, unknown>).email_verified === true
-  ) {
-    return true;
-  }
-
   const {
     data: { user },
   } = await supabase.auth.getUser();

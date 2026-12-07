@@ -21,7 +21,7 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function buildAuthEmailHtml(params: {
+export function buildAuthEmailHtml(params: {
   kind: AuthMailKind;
   otp?: string;
   actionLink: string;

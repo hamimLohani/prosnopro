@@ -46,6 +46,9 @@ export async function GET(request: NextRequest) {
     });
 
     if (error) {
+      if (type === "recovery") {
+        return NextResponse.redirect(new URL("/reset-password?error=session_expired", request.url));
+      }
       return NextResponse.redirect(
         new URL(`/login?error=${encodeURIComponent(error.message)}`, request.url),
       );
@@ -61,6 +64,9 @@ export async function GET(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user) {
+    if (nextPath === "/update-password") {
+      return NextResponse.redirect(new URL("/reset-password?error=session_expired", request.url));
+    }
     return NextResponse.redirect(new URL("/login", request.url));
   }
 

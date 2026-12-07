@@ -24,6 +24,11 @@ export default async function UpdatePasswordPage() {
     redirect("/reset-password?error=session_expired");
   }
 
+  if (!ctx.emailVerified) {
+    const qs = ctx.email ? `?email=${encodeURIComponent(ctx.email)}` : "";
+    redirect(`/verify-email${qs}`);
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar ctx={ctx} />

@@ -30,13 +30,27 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const rawMeta = body.userMetadata && typeof body.userMetadata === "object" ? body.userMetadata : {};
+  const sanitizedMetadata = {
+    pending_role:
+      rawMeta.pending_role === "teacher" || rawMeta.pending_role === "student"
+        ? rawMeta.pending_role
+        : null,
+    pending_name: typeof rawMeta.pending_name === "string" ? rawMeta.pending_name.trim() : null,
+    pending_teacher_code:
+      typeof rawMeta.pending_teacher_code === "string" ? rawMeta.pending_teacher_code.trim() : null,
+    pending_roll: typeof rawMeta.pending_roll === "string" ? rawMeta.pending_roll.trim() : null,
+    pending_institution:
+      typeof rawMeta.pending_institution === "string" ? rawMeta.pending_institution.trim() : null,
+  };
+
   const origin = request.nextUrl.origin;
   const { data, error } = await admin.auth.admin.generateLink({
     type: "signup",
     email,
     password,
     options: {
-      data: body.userMetadata ?? {},
+      data: sanitizedMetadata,
       redirectTo: `${origin}/auth/confirm`,
     },
   });
@@ -46,7 +60,10 @@ export async function POST(request: NextRequest) {
   }
 
   const otp = data.properties?.email_otp;
-  const actionLink = data.properties?.action_link;
+  const hashedToken = data.properties?.hashed_token;
+  const actionLink = hashedToken
+    ? `${origin}/auth/confirm?token_hash=${encodeURIComponent(hashedToken)}&type=signup`
+    : data.properties?.action_link;
   if (!otp || !actionLink) {
     return NextResponse.json(
       { ok: false, message: "Could not generate verification OTP." },

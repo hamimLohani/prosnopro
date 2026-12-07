@@ -39,7 +39,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, message: error.message }, { status: 400 });
   }
 
-  const actionLink = data.properties?.action_link;
+  const hashedToken = data.properties?.hashed_token;
+  const actionLink = hashedToken
+    ? `${origin}/auth/confirm?token_hash=${encodeURIComponent(hashedToken)}&type=recovery&next=${encodeURIComponent("/update-password")}`
+    : data.properties?.action_link;
   if (!actionLink) {
     return NextResponse.json(
       { ok: false, message: "Could not generate password reset link." },

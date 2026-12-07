@@ -21,15 +21,22 @@ export async function POST(request: NextRequest) {
   }
 
   // Only send verification OTP if the user already exists and is still unconfirmed.
-  const { data: listData, error: listError } = await admin.auth.admin.listUsers({
-    page: 1,
-    perPage: 1000,
-  });
-  if (listError) {
-    return NextResponse.json({ ok: false, message: listError.message }, { status: 500 });
+  let targetUser: { email?: string; email_confirmed_at?: string | null } | undefined;
+  const perPage = 1000;
+  for (let page = 1; page <= 10; page += 1) {
+    const { data: listData, error: listError } = await admin.auth.admin.listUsers({
+      page,
+      perPage,
+    });
+    if (listError) {
+      return NextResponse.json({ ok: false, message: listError.message }, { status: 500 });
+    }
+    targetUser = listData.users.find((u) => u.email?.toLowerCase() === email);
+    if (targetUser || listData.users.length < perPage) {
+      break;
+    }
   }
 
-  const targetUser = listData.users.find((u) => u.email?.toLowerCase() === email);
   if (!targetUser || targetUser.email_confirmed_at) {
     // Return success without sending or creating a user to prevent email enumeration.
     return NextResponse.json({ ok: true, usedCustomMailer: true });
@@ -44,7 +51,12 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  if (error || !data.properties?.email_otp || !data.properties?.action_link) {
+  const hashedToken = data.properties?.hashed_token;
+  const actionLink = hashedToken
+    ? `${origin}/auth/confirm?token_hash=${encodeURIComponent(hashedToken)}&type=magiclink`
+    : data.properties?.action_link;
+
+  if (error || !data.properties?.email_otp || !actionLink) {
     return NextResponse.json(
       { ok: false, message: error?.message ?? "Could not generate verification OTP." },
       { status: 500 },
@@ -56,7 +68,7 @@ export async function POST(request: NextRequest) {
       to: email,
       kind: "signup",
       otp: data.properties.email_otp,
-      actionLink: data.properties.action_link,
+      actionLink,
     });
   } catch (mailError) {
     return NextResponse.json(
