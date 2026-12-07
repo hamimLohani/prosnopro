@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, Loader2, ShieldCheck } from "lucide-react";
+import { KeyRound, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -16,7 +16,7 @@ interface ResetPasswordFormProps {
   initialError?: string | null;
 }
 
-type RequestStep = "email" | "otp" | "update";
+type RequestStep = "email" | "sent" | "update";
 
 export function ResetPasswordForm({ mode, initialError = null }: ResetPasswordFormProps) {
   const router = useRouter();
@@ -25,7 +25,6 @@ export function ResetPasswordForm({ mode, initialError = null }: ResetPasswordFo
 
   const [step, setStep] = useState<RequestStep>(mode === "update" ? "update" : "email");
   const [email, setEmail] = useState("");
-  const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [cooldown, setCooldown] = useState(0);
@@ -83,7 +82,7 @@ export function ResetPasswordForm({ mode, initialError = null }: ResetPasswordFo
     router.refresh();
   }
 
-  async function handleRequestOtp(e: React.FormEvent) {
+  async function handleRequestReset(e: React.FormEvent) {
     e.preventDefault();
     setMessage(null);
     setError(null);
@@ -100,16 +99,16 @@ export function ResetPasswordForm({ mode, initialError = null }: ResetPasswordFo
 
     if (!ok) return;
 
-    setStep("otp");
+    setStep("sent");
     setMessage(
       t(
-        "এই Email-এ Account থাকলে একটি ৬ সংখ্যার OTP কোড / Reset link পাঠানো হয়েছে।",
-        "If an account exists for this email, a 6-digit OTP code / reset link has been sent.",
+        "এই Email-এ Account থাকলে একটি Password Reset link পাঠানো হয়েছে। আপনার Inbox এবং Spam folder চেক করুন।",
+        "If an account exists for this email, a password reset link has been sent. Please check your Inbox and Spam folder.",
       ),
     );
   }
 
-  async function handleResendOtp() {
+  async function handleResendLink() {
     setMessage(null);
     setError(null);
 
@@ -123,63 +122,11 @@ export function ResetPasswordForm({ mode, initialError = null }: ResetPasswordFo
     if (ok) {
       setMessage(
         t(
-          "নতুন OTP কোড পাঠানো হয়েছে! আপনার Inbox এবং Spam folder চেক করুন।",
-          "New OTP code sent! Please check your Inbox and Spam folder.",
+          "নতুন Reset link পাঠানো হয়েছে! আপনার Inbox এবং Spam folder চেক করুন।",
+          "New reset link sent! Please check your Inbox and Spam folder.",
         ),
       );
     }
-  }
-
-  async function handleVerifyOtp(e: React.FormEvent) {
-    e.preventDefault();
-    setMessage(null);
-    setError(null);
-
-    const supabase = createClient();
-    if (!supabase) {
-      setError("Supabase is not configured yet.");
-      return;
-    }
-
-    const cleanEmail = email.trim();
-    const cleanOtp = otp.trim();
-
-    if (cleanOtp.length !== 6) {
-      setError(
-        t(
-          "আপনার Email-এ পাঠানো ৬ সংখ্যার OTP কোডটি লিখুন।",
-          "Please enter the 6-digit OTP code sent to your email.",
-        ),
-      );
-      return;
-    }
-
-    setLoading(true);
-    const { error: verifyError } = await supabase.auth.verifyOtp({
-      email: cleanEmail,
-      token: cleanOtp,
-      type: "recovery",
-    });
-    setLoading(false);
-
-    if (verifyError) {
-      setError(
-        verifyError.message ||
-          t(
-            "OTP কোডটি সঠিক নয় অথবা মেয়াদ শেষ হয়ে গেছে।",
-            "Invalid or expired OTP code.",
-          ),
-      );
-      return;
-    }
-
-    setStep("update");
-    setMessage(
-      t(
-        "OTP যাচাই সম্পন্ন হয়েছে। এখন নতুন Password সেট করুন।",
-        "OTP verified. Now set your new password.",
-      ),
-    );
   }
 
   async function handleUpdatePassword(e: React.FormEvent) {
@@ -233,8 +180,8 @@ export function ResetPasswordForm({ mode, initialError = null }: ResetPasswordFo
       <h1 className="text-2xl font-bold text-navy">
         {step === "update"
           ? t("নতুন Password সেট করুন", "Set New Password")
-          : step === "otp"
-            ? t("OTP কোড যাচাই করুন", "Verify OTP Code")
+          : step === "sent"
+            ? t("আপনার Email চেক করুন", "Check Your Email")
             : t("Password Reset করুন", "Reset Password")}
       </h1>
       <p className="mt-1.5 text-sm text-slate-600">
@@ -243,22 +190,22 @@ export function ResetPasswordForm({ mode, initialError = null }: ResetPasswordFo
               "একটি শক্তিশালী Password দিন (কমপক্ষে ৮ অক্ষর)।",
               "Choose a strong password (at least 8 characters).",
             )
-          : step === "otp"
+          : step === "sent"
             ? t(
-                `${email} ঠিকানায় পাঠানো ৬ সংখ্যার OTP কোডটি নিচে লিখুন।`,
-                `Enter the 6-digit OTP code sent to ${email}.`,
+                `${email} ঠিকানায় পাঠানো Reset link-এ ক্লিক করে নতুন Password সেট করুন।`,
+                `Click the reset link sent to ${email} to set a new password.`,
               )
             : t(
-                "আপনার Account Email লিখুন, আমরা একটি ৬ সংখ্যার OTP কোড ও Reset link পাঠিয়ে দেব।",
-                "Enter your account email and we will send you a 6-digit OTP code and reset link.",
+                "আপনার Account Email লিখুন, আমরা একটি Password Reset link পাঠিয়ে দেব।",
+                "Enter your account email and we will send you a password reset link.",
               )}
       </p>
 
       {initialError === "pkce" && step === "email" && (
         <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-900">
           {t(
-            "Reset লিংকটি এই ব্রাউজারে কাজ করেনি। নিচে আপনার Email লিখে OTP কোডের মাধ্যমে Password রিসেট করুন।",
-            "The reset link didn't work in this browser. Enter your email below to reset your password using the 6-digit OTP.",
+            "Reset লিংকটি এই ব্রাউজারে কাজ করেনি। অনুগ্রহ করে এই ব্রাউজারেই আবার Reset link অনুরোধ করুন।",
+            "The reset link didn't work in this browser. Please request a new reset link in this same browser.",
           )}
         </div>
       )}
@@ -266,8 +213,8 @@ export function ResetPasswordForm({ mode, initialError = null }: ResetPasswordFo
       {initialError === "session_expired" && step === "email" && (
         <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-900">
           {t(
-            "Password reset সেশনটির মেয়াদ শেষ হয়েছে। অনুগ্রহ করে আবার Email দিয়ে OTP অনুরোধ করুন।",
-            "Your password reset session has expired. Please request a new OTP below.",
+            "Password reset সেশনটির মেয়াদ শেষ হয়েছে। অনুগ্রহ করে আবার Email দিয়ে Reset link অনুরোধ করুন।",
+            "Your password reset session has expired. Please request a new reset link below.",
           )}
         </div>
       )}
@@ -284,7 +231,7 @@ export function ResetPasswordForm({ mode, initialError = null }: ResetPasswordFo
       )}
 
       {step === "email" && (
-        <form onSubmit={handleRequestOtp} className="mt-5 space-y-4">
+        <form onSubmit={handleRequestReset} className="mt-5 space-y-4">
           <div className="space-y-1.5">
             <label htmlFor="reset-email" className="block text-sm font-medium text-slate-700">
               {t("Email ঠিকানা", "Email Address")}
@@ -307,53 +254,24 @@ export function ResetPasswordForm({ mode, initialError = null }: ResetPasswordFo
             className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-navy px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-strong disabled:opacity-60 cursor-pointer"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            <span>{t("OTP কোড পাঠান", "Send OTP Code")}</span>
+            <span>{t("Reset Link পাঠান", "Send Reset Link")}</span>
           </button>
         </form>
       )}
 
-      {step === "otp" && (
+      {step === "sent" && (
         <div className="mt-5 space-y-3">
-          <form onSubmit={handleVerifyOtp} className="space-y-4">
-            <div className="space-y-1.5">
-              <label htmlFor="reset-otp" className="block text-sm font-medium text-slate-700">
-                {t("৬ সংখ্যার OTP কোড", "6-Digit OTP Code")}
-              </label>
-              <input
-                id="reset-otp"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                required
-                value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                placeholder="123456"
-                className="h-12 w-full rounded-lg border border-slate-300 px-3 py-2 text-center font-mono text-xl font-bold tracking-[0.4em] text-navy focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/15"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading || resending}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-navy px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-strong disabled:opacity-60 cursor-pointer"
-            >
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-              <span>{t("OTP যাচাই করুন", "Verify OTP")}</span>
-            </button>
-          </form>
-
           <button
             type="button"
-            onClick={handleResendOtp}
+            onClick={handleResendLink}
             disabled={resending || loading || cooldown > 0}
             className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
           >
             {resending && <Loader2 className="h-4 w-4 animate-spin" />}
             <span>
               {cooldown > 0
-                ? t(`আবার পাঠান (${cooldown}s)`, `Resend OTP (${cooldown}s)`)
-                : t("আবার OTP কোড পাঠান", "Resend OTP Code")}
+                ? t(`আবার পাঠান (${cooldown}s)`, `Resend Reset Link (${cooldown}s)`)
+                : t("আবার Reset Link পাঠান", "Resend Reset Link")}
             </span>
           </button>
 
@@ -361,7 +279,6 @@ export function ResetPasswordForm({ mode, initialError = null }: ResetPasswordFo
             type="button"
             onClick={() => {
               setStep("email");
-              setOtp("");
               setError(null);
               setMessage(null);
             }}

@@ -23,7 +23,7 @@ function escapeHtml(value: string): string {
 
 function buildAuthEmailHtml(params: {
   kind: AuthMailKind;
-  otp: string;
+  otp?: string;
   actionLink: string;
 }): string {
   const isSignup = params.kind === "signup";
@@ -31,18 +31,27 @@ function buildAuthEmailHtml(params: {
   const heading = isSignup ? "Verify your email address" : "Reset your password";
   const intro = isSignup
     ? "Welcome to ProsnoPro! Enter this 6-digit verification code on the verification page to activate your account:"
-    : "We received a request to reset your ProsnoPro password. Enter this 6-digit OTP code in Settings or on the Forgot Password page:";
-  const otpLabel = isSignup ? "Verification Code" : "Password Reset OTP";
-  const ctaLabel = isSignup ? "Or Verify via Link" : "Or Reset via Link";
+    : "We received a request to reset your ProsnoPro password. Click the button below to set a new password:";
+  const otpLabel = "Verification Code";
+  const ctaLabel = isSignup ? "Or Verify via Link" : "Reset Password";
   const disclaimer = isSignup
     ? "If you didn’t create a ProsnoPro account, you can safely ignore this email."
     : "If you didn’t request a password reset, you can safely ignore this email—your password will remain unchanged.";
-  const footerNote = isSignup
-    ? "© ProsnoPro • Secure Online MCQ Platform"
-    : "© ProsnoPro • Never share your OTP with anyone";
+  const footerNote = "© ProsnoPro • Secure Online MCQ Platform";
 
-  const safeOtp = escapeHtml(params.otp);
+  const safeOtp = params.otp ? escapeHtml(params.otp) : "";
   const safeLink = escapeHtml(params.actionLink);
+  const otpBlock =
+    isSignup && safeOtp
+      ? `<div style="margin:0 0 22px;padding:18px;background-color:#f8fafc;border:1px dashed #94a3b8;border-radius:12px;text-align:center;">
+                <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;margin-bottom:6px;">
+                  ${otpLabel}
+                </div>
+                <div style="font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:800;letter-spacing:0.35em;color:#1e3a5f;padding-left:0.35em;">
+                  ${safeOtp}
+                </div>
+              </div>`
+      : "";
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -74,14 +83,7 @@ function buildAuthEmailHtml(params: {
               <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#475569;">
                 ${intro}
               </p>
-              <div style="margin:0 0 22px;padding:18px;background-color:#f8fafc;border:1px dashed #94a3b8;border-radius:12px;text-align:center;">
-                <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;margin-bottom:6px;">
-                  ${otpLabel}
-                </div>
-                <div style="font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:800;letter-spacing:0.35em;color:#1e3a5f;padding-left:0.35em;">
-                  ${safeOtp}
-                </div>
-              </div>
+              ${otpBlock}
               <div style="text-align:center;margin:0 0 22px;">
                 <a href="${safeLink}" style="display:inline-block;background-color:#1e3a5f;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 24px;border-radius:10px;">
                   ${ctaLabel}
@@ -108,7 +110,7 @@ function buildAuthEmailHtml(params: {
 export async function sendAuthOtpEmail(params: {
   to: string;
   kind: AuthMailKind;
-  otp: string;
+  otp?: string;
   actionLink: string;
 }): Promise<void> {
   const { user, pass } = getGmailCredentials();
@@ -125,8 +127,8 @@ export async function sendAuthOtpEmail(params: {
 
   const subject =
     params.kind === "signup"
-      ? `Your ProsnoPro Verification Code: ${params.otp}`
-      : `ProsnoPro Password Reset OTP: ${params.otp}`;
+      ? `Your ProsnoPro Verification Code: ${params.otp ?? ""}`
+      : "Reset Your ProsnoPro Password";
 
   await transporter.sendMail({
     from: `"ProsnoPro" <${user}>`,

@@ -39,11 +39,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, message: error.message }, { status: 400 });
   }
 
-  const otp = data.properties?.email_otp;
   const actionLink = data.properties?.action_link;
-  if (!otp || !actionLink) {
+  if (!actionLink) {
     return NextResponse.json(
-      { ok: false, message: "Could not generate password reset OTP." },
+      { ok: false, message: "Could not generate password reset link." },
       { status: 500 },
     );
   }
@@ -52,7 +51,6 @@ export async function POST(request: NextRequest) {
     await sendAuthOtpEmail({
       to: email,
       kind: "recovery",
-      otp,
       actionLink,
     });
   } catch (mailError) {
