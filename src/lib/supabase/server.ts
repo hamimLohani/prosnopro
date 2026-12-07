@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { getSupabaseEnv } from "@/lib/env";
+import { resolveEmailVerified } from "@/lib/supabase/auth-helpers";
 import type { CurrentUserContext, Profile, TeacherProfile } from "@/lib/types";
 
 type ProfileWithTeacher = Profile & {
@@ -98,11 +99,9 @@ export const getCurrentUserContext = cache(async (): Promise<CurrentUserContext>
   }
 
   const email = typeof claims?.email === "string" ? claims.email : null;
-  const emailVerified = Boolean(
-    claims &&
-      typeof claims === "object" &&
-      "email_verified" in claims &&
-      (claims as Record<string, unknown>).email_verified,
+  const emailVerified = await resolveEmailVerified(
+    supabase,
+    claims as Record<string, unknown> | undefined,
   );
 
   return {

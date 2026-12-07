@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "@/lib/env";
+import { resolveEmailVerified } from "@/lib/supabase/auth-helpers";
 
 const AUTH_PAGES = new Set([
   "/login",
@@ -42,15 +43,9 @@ export async function updateSession(request: NextRequest) {
 
   // Verify JWT claims locally via cached JWKS (avoids a slow Auth HTTP round-trip on every click)
   const { data: claimsData } = await supabase.auth.getClaims();
-  const claims = claimsData?.claims;
-  const userId = claims?.sub ?? null;
+  const claims = claimsData?.claims as Record<string, unknown> | undefined;
+  const userId = typeof claims?.sub === "string" ? claims.sub : null;
   const email = typeof claims?.email === "string" ? claims.email : null;
-  const emailVerified = Boolean(
-    claims &&
-      typeof claims === "object" &&
-      "email_verified" in claims &&
-      (claims as Record<string, unknown>).email_verified,
-  );
 
   const { pathname } = request.nextUrl;
   const isTeacherRoute = isProtectedPrefix(pathname, "/teacher");
@@ -69,12 +64,10 @@ export async function updateSession(request: NextRequest) {
   }
 
   // Block unverified users from accessing protected routes or onboarding;
-  // allow them to stay on /verify-email so they can enter their 6-digit OTP or resend.
+  // allow them to visit /login, /signup, /reset-password, and /verify-email freely.
+  const emailVerified = await resolveEmailVerified(supabase, claims);
   if (!emailVerified) {
-    if (pathname === "/verify-email") {
-      return response;
-    }
-    if (isTeacherRoute || isStudentRoute || isOnboardingRoute || isAuthPage) {
+    if (isTeacherRoute || isStudentRoute || isOnboardingRoute) {
       const verifyUrl = request.nextUrl.clone();
       verifyUrl.pathname = "/verify-email";
       verifyUrl.search = "";
