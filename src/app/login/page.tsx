@@ -2,6 +2,7 @@ import { AuthCard } from "@/components/auth-card";
 import { Navbar } from "@/components/navbar";
 import { SetupBanner } from "@/components/setup-banner";
 import { getSupabaseEnv } from "@/lib/env";
+import { sanitizeInternalPath } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -12,10 +13,7 @@ interface LoginPageProps {
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { configured } = getSupabaseEnv();
   const params = await searchParams;
-  const safeNext =
-    params.next && params.next.startsWith("/") && !params.next.startsWith("//")
-      ? params.next
-      : null;
+  const safeNext = sanitizeInternalPath(params.next);
 
   return (
     <div className="min-h-screen flex flex-col">

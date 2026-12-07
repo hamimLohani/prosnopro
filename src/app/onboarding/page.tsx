@@ -26,6 +26,11 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
     redirect("/login");
   }
 
+  if (!ctx.emailVerified) {
+    const qs = ctx.email ? `?email=${encodeURIComponent(ctx.email)}` : "";
+    redirect(`/verify-email${qs}`);
+  }
+
   if (ctx.profile) {
     redirect(ctx.profile.role === "teacher" ? "/teacher" : "/student");
   }

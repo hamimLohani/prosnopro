@@ -87,14 +87,33 @@ export function AuthCard({
 
     if (isLogin) {
       setLoadingForm(true);
+      const cleanEmail = email.trim();
       const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+        email: cleanEmail,
         password,
       });
 
       if (signInError || !data.user) {
+        const isUnconfirmed =
+          signInError?.code === "email_not_confirmed" ||
+          signInError?.message.toLowerCase().includes("email not confirmed");
+
+        if (isUnconfirmed) {
+          router.push(
+            `/verify-email?email=${encodeURIComponent(cleanEmail)}&reason=unconfirmed`,
+          );
+          return;
+        }
+
         setError(signInError?.message ?? "Could not sign in.");
         setLoadingForm(false);
+        return;
+      }
+
+      if (!data.user.email_confirmed_at) {
+        router.push(
+          `/verify-email?email=${encodeURIComponent(cleanEmail)}&reason=unconfirmed`,
+        );
         return;
       }
 
@@ -183,8 +202,8 @@ export function AuthCard({
       return;
     }
 
-    // If email verification is turned off (or auto-confirmed), finish onboarding immediately.
-    if (data.session && role) {
+    // If email is already confirmed (e.g., auto-confirmed), finish onboarding immediately.
+    if (data.session && data.user?.email_confirmed_at && role) {
       const { error: onboardError } = await supabase.rpc("complete_onboarding", {
         p_role: role,
         p_name: cleanName,

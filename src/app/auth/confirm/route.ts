@@ -1,13 +1,7 @@
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-
-function sanitizeInternalPath(candidate: string | null): string | null {
-  if (!candidate || !candidate.startsWith("/") || candidate.startsWith("//")) {
-    return null;
-  }
-  return candidate;
-}
+import { sanitizeInternalPath } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
@@ -33,7 +27,11 @@ export async function GET(request: NextRequest) {
         error.message.toLowerCase().includes("flow state");
 
       if (isPkceError) {
-        return NextResponse.redirect(new URL("/verify-email?error=pkce", request.url));
+        const pkceDest =
+          nextPath === "/update-password"
+            ? "/reset-password?error=pkce"
+            : "/verify-email?error=pkce";
+        return NextResponse.redirect(new URL(pkceDest, request.url));
       }
 
       return NextResponse.redirect(

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Navbar } from "@/components/navbar";
+import { SettingsPasswordResetCard } from "@/components/settings-password-reset-card";
 import { SetupBanner } from "@/components/setup-banner";
 import { StudentSettingsForm } from "@/components/student-settings-form";
 import { pickText } from "@/lib/i18n";
@@ -53,6 +54,8 @@ export default async function StudentSettingsPage() {
           initialInstitution={ctx.profile.institution ?? ""}
           email={ctx.email}
         />
+
+        <SettingsPasswordResetCard email={ctx.email} />
       </main>
     </div>
   );

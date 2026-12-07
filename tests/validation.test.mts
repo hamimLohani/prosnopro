@@ -13,6 +13,7 @@ import {
   localizeJoinError,
   normalizeExamCode,
   normalizeTeacherCode,
+  sanitizeInternalPath,
 } from "../src/lib/validation.ts";
 
 test("teacher and exam code normalization and validation", () => {
@@ -81,4 +82,14 @@ test("English academic options contain zero Bangla characters", () => {
       `Found Bangla in English academic label for ${opt.value}`,
     );
   }
+});
+
+test("sanitizeInternalPath allows safe internal paths and rejects open redirects", () => {
+  assert.equal(sanitizeInternalPath("/teacher/settings"), "/teacher/settings");
+  assert.equal(sanitizeInternalPath("/update-password?foo=1"), "/update-password?foo=1");
+  assert.equal(sanitizeInternalPath(null), null);
+  assert.equal(sanitizeInternalPath(""), null);
+  assert.equal(sanitizeInternalPath("https://evil.com"), null);
+  assert.equal(sanitizeInternalPath("//evil.com"), null);
+  assert.equal(sanitizeInternalPath("/\\evil.com"), null);
 });

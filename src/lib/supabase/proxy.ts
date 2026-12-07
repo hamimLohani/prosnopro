@@ -42,7 +42,15 @@ export async function updateSession(request: NextRequest) {
 
   // Verify JWT claims locally via cached JWKS (avoids a slow Auth HTTP round-trip on every click)
   const { data: claimsData } = await supabase.auth.getClaims();
-  const userId = claimsData?.claims?.sub ?? null;
+  const claims = claimsData?.claims;
+  const userId = claims?.sub ?? null;
+  const email = typeof claims?.email === "string" ? claims.email : null;
+  const emailVerified = Boolean(
+    claims &&
+      typeof claims === "object" &&
+      "email_verified" in claims &&
+      (claims as Record<string, unknown>).email_verified,
+  );
 
   const { pathname } = request.nextUrl;
   const isTeacherRoute = isProtectedPrefix(pathname, "/teacher");
@@ -56,6 +64,24 @@ export async function updateSession(request: NextRequest) {
       loginUrl.pathname = "/login";
       loginUrl.searchParams.set("next", pathname);
       return NextResponse.redirect(loginUrl);
+    }
+    return response;
+  }
+
+  // Block unverified users from accessing protected routes or onboarding;
+  // allow them to stay on /verify-email so they can enter their 6-digit OTP or resend.
+  if (!emailVerified) {
+    if (pathname === "/verify-email") {
+      return response;
+    }
+    if (isTeacherRoute || isStudentRoute || isOnboardingRoute || isAuthPage) {
+      const verifyUrl = request.nextUrl.clone();
+      verifyUrl.pathname = "/verify-email";
+      verifyUrl.search = "";
+      if (email) {
+        verifyUrl.searchParams.set("email", email);
+      }
+      return NextResponse.redirect(verifyUrl);
     }
     return response;
   }

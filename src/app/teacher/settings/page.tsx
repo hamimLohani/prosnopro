@@ -2,6 +2,7 @@ import { Info, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Navbar } from "@/components/navbar";
+import { SettingsPasswordResetCard } from "@/components/settings-password-reset-card";
 import { SetupBanner } from "@/components/setup-banner";
 import { TeacherSettingsForm } from "@/components/teacher-settings-form";
 import { isValidProvider } from "@/lib/ai/providers";
@@ -74,6 +75,8 @@ export default async function TeacherSettingsPage({ searchParams }: TeacherSetti
           serverEncryptionReady={isAdminClientConfigured() && isEncryptionConfigured()}
           returnTo={safeReturnTo}
         />
+
+        <SettingsPasswordResetCard email={ctx.email} />
 
         <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 space-y-3">
           <div className="space-y-1">

@@ -132,6 +132,13 @@ const JOIN_ERROR_MAP: Record<string, { bn: string; en: string }> = {
   },
 };
 
+export function sanitizeInternalPath(candidate: string | null | undefined): string | null {
+  if (!candidate || !candidate.startsWith("/") || candidate.startsWith("//") || candidate.startsWith("/\\")) {
+    return null;
+  }
+  return candidate;
+}
+
 export function localizeJoinError(
   code?: string,
   fallbackMessage?: string,

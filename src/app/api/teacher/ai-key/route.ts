@@ -120,7 +120,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const decrypted = decryptSecret(tp.ai_key_encrypted);
+    let decrypted: string;
+    try {
+      decrypted = decryptSecret(tp.ai_key_encrypted);
+    } catch {
+      return NextResponse.json(
+        {
+          ok: false,
+          message: t(
+            "সংরক্ষিত API Key ডিক্রিপ্ট করা যায়নি। অনুগ্রহ করে Key-টি আবার Save করুন।",
+            "Saved API key could not be decrypted. Please re-enter and save it again.",
+          ),
+        },
+        { status: 400 },
+      );
+    }
     const check = await testProviderApiKey({
       provider: tp.ai_provider,
       model: body.model?.trim() || tp.ai_model,
